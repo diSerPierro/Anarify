@@ -1,0 +1,45 @@
+name: Download Spotify Audio
+
+on:
+  workflow_dispatch:
+    inputs:
+      spotify_url:
+        description: 'Spotify Track, Album, or Playlist URL'
+        required: true
+        type: string
+
+jobs:
+  download:
+    runs-on: ubuntu-latest
+    steps:
+      # Step 1: Checkout repository code
+      - uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      # Step 2: Setup Python
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      # Step 3: Install system dependencies (FFmpeg)
+      - name: Install FFmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+
+      # Step 4: Install spotDL
+      - name: Install spotDL
+        run: pip install spotdl
+
+      # Step 5: Download audio
+      - name: Download from Spotify
+        run: spotdl download "${{ github.event.inputs.spotify_url }}" --output ./downloads
+
+      # Step 6: Commit and push downloaded files
+      - name: Commit and push downloads
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add ./downloads/
+          git commit -m "Add downloaded audio from Spotify" || exit 0
+          git push
